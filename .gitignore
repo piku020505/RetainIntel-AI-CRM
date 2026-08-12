@@ -1,0 +1,35 @@
+# SQLite database (regenerated dynamically by python scripts)
+database/*.db
+database/*.csv
+
+# Python caches and environments
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+
+# Secrets
+.env
+backend/.env
+
+# Node/Frontend dependencies and builds
+node_modules/
+dist/
+.eslintcache
+
+# OS and Editor configurations
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
