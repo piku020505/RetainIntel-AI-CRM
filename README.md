@@ -2,6 +2,8 @@
 
 This repository contains an end-to-end, industry-grade CRM Analytics and Customer Retention platform designed for business and operations teams. The project combines database design, advanced SQL querying, machine learning (XGBoost/Random Forest), a Gen AI retention-copy assistant, automated decision matrices, and a modern React/FastAPI full-stack dashboard to proactively identify and retain at-risk customers.
 
+> **Data note.** The 10,000+ customers, 130,000+ orders and interactions are **simulated** by the data generation script, so the results show the method, not a real company's numbers.
+
 **Stack:** React + Vite + Tailwind + Recharts (frontend) · FastAPI (backend) · SQLite (3NF, 12 tables) · XGBoost/Random Forest (ML) · Anthropic Claude (Gen AI) · Pytest (23 tests) · Docker · GitHub Actions CI
 
 ---
