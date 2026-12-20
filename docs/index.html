@@ -171,6 +171,7 @@ footer a{color:var(--soft)}
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import { realism } from './vendor/realism.js';
 const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('en-US');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const R=D.rows; // [id, risk, spend, seg, plan, act, complaints, tenure, monthly]
@@ -203,7 +204,7 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return
 let RR;try{RR=new THREE.WebGLRenderer({canvas:$('#scene'),antialias:true})}catch(e){document.documentElement.classList.add('nogl')}
 if(RR){
 RR.setPixelRatio(Math.min(devicePixelRatio,2));
-const scene=new THREE.Scene();scene.background=new THREE.Color('#eef2ea');
+const scene=new THREE.Scene();scene.background=new THREE.Color('#eef2ea');realism(RR,scene,null,{env:.5,desat:.1,grainOpacity:.05});
 const cam=new THREE.PerspectiveCamera(40,1,.1,200);
 const N=R.length;
 const pos=new Float32Array(N*3),col=new Float32Array(N*3),size=new Float32Array(N);
