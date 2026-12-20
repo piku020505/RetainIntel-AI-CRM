@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RetainIntel · a star chart of 8,132 customers, and the 106 about to leave</title>
+<meta name="description" content="Every active (simulated) customer plotted as a star by tenure, spend and segment, coloured by an XGBoost churn score, then sorted into retention actions.">
+<meta property="og:title" content="RetainIntel · which customers are about to leave?">
+<meta property="og:description" content="8,132 active customers, one churn model, 106 flagged, and the action each one gets.">
+<meta property="og:image" content="https://raw.githubusercontent.com/piku020505/piku020505/main/assets/04-retention.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#eef2ea;--ink:#0d2b22;--soft:#4b6359;--green:#13a37a;--amber:#e0a325;--verm:#e5533a;--line:rgba(13,43,34,.15)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 'Work Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+.fade{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(238,242,234,.95) 0,rgba(238,242,234,.7) 30%,rgba(238,242,234,0) 52%)}
+.frame{position:fixed;inset:14px;border:1px solid var(--line);z-index:2;pointer-events:none}
+.frame:before,.frame:after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--ink)}
+.frame:before{top:-2px;left:-2px;border-right:0;border-bottom:0}.frame:after{bottom:-2px;right:-2px;border-left:0;border-top:0}
+header{position:fixed;top:14px;left:14px;right:14px;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:14px 22px;font:12px 'Space Mono',monospace}
+header a{color:var(--ink);text-decoration:none}
+.logo{font:600 19px Newsreader;letter-spacing:.01em}
+.logo i{font-style:normal;color:var(--verm)}
+header nav{display:flex;gap:18px}
+header nav a{opacity:.65}header nav a:hover{opacity:1}
+.coords{position:fixed;left:36px;bottom:30px;z-index:20;font:11px 'Space Mono',monospace;color:var(--soft);line-height:1.5}
+main{position:relative;z-index:10}
+section{min-height:100vh;display:flex;align-items:center;padding:110px 7vw 90px}
+.col{max-width:440px;opacity:0;transform:translateY(24px);transition:opacity .9s,transform .9s cubic-bezier(.2,.8,.2,1)}
+section.in .col{opacity:1;transform:none}
+.chap{font:700 11px 'Space Mono',monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--green);display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.chap:after{content:"";flex:1;height:1px;background:var(--line)}
+h1,h2{font-family:Newsreader,serif;font-weight:400;line-height:1.05;margin:0 0 16px;letter-spacing:-.015em}
+h1{font-size:clamp(40px,5.4vw,76px)}
+h2{font-size:clamp(32px,3.6vw,50px)}
+h1 em,h2 em{color:var(--verm)}
+p{margin:0 0 14px;color:#244238}
+.small{font-size:13px;color:var(--soft)}
+.nums{display:grid;grid-template-columns:repeat(3,auto);gap:22px;margin:20px 0}
+.nums b{display:block;font:400 38px/1 Newsreader;color:var(--ink)}
+.nums span{font:11px 'Space Mono',monospace;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.key{display:flex;gap:14px;font:11px 'Space Mono',monospace;color:var(--soft);margin:10px 0 0}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.slider{margin:16px 0}
+.slider input{width:100%;accent-color:var(--verm)}
+.slider .l{display:flex;justify-content:space-between;font:12px 'Space Mono',monospace;color:var(--soft)}
+.readout{border-top:1px solid var(--ink);border-bottom:1px solid var(--line);padding:12px 0;margin:10px 0 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.readout b{display:block;font:400 30px/1 Newsreader}
+.readout span{font:11px 'Space Mono',monospace;color:var(--soft)}
+.mx{width:100%;border-collapse:collapse;font:12.5px 'Space Mono',monospace;margin:8px 0 12px}
+.mx th{font-weight:400;color:var(--soft);text-align:left;padding:6px 4px;border-bottom:1px solid var(--ink)}
+.mx td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.mx td b{font:400 22px Newsreader;display:block}
+.mx td.hot b{color:var(--verm)}
+.fi .r{display:grid;grid-template-columns:170px 1fr;gap:10px;align-items:center;font:12.5px 'Space Mono',monospace;margin:6px 0}
+.fi .t{height:8px;background:rgba(13,43,34,.08);border-radius:4px;overflow:hidden}
+.fi .f{height:100%;background:var(--ink);border-radius:4px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.fi .r:nth-child(-n+3) .f{background:var(--verm)}
+.models .m{display:grid;grid-template-columns:150px repeat(3,1fr);gap:8px;font:12.5px 'Space Mono',monospace;padding:7px 0;border-bottom:1px solid var(--line)}
+.models .m.sel{font-weight:700}
+.models .m.h{color:var(--soft);border-bottom:1px solid var(--ink)}
+button.pick{font:700 13px 'Space Mono',monospace;background:var(--ink);color:var(--paper);border:none;padding:12px 16px;border-radius:999px;cursor:pointer;margin:6px 0 14px}
+button.pick:hover{background:var(--verm)}
+.cust{border:1px solid var(--ink);background:rgba(255,255,255,.75);padding:16px 18px;font-size:14px;position:relative}
+.cust:before{content:"";position:absolute;left:-6px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--verm);box-shadow:0 0 0 4px rgba(229,83,58,.25)}
+.cust .id{font:700 12px 'Space Mono',monospace;color:var(--verm);margin-bottom:6px}
+.cust dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0 10px;font-size:13.5px}
+.cust dt{color:var(--soft)}.cust dd{margin:0}
+.cust .offer{border-top:1px dashed var(--ink);padding-top:10px;font-style:italic;font-family:Newsreader;font-size:17px}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:5}
+#tags div{position:absolute;transform:translate(-50%,-50%);font:11px 'Space Mono',monospace;color:var(--ink);white-space:nowrap;transition:opacity .4s;background:rgba(238,242,234,.85);padding:2px 6px}
+#tags div b{color:var(--verm)}
+#end{justify-content:center}
+.endbox{max-width:980px;width:100%;display:grid;grid-template-columns:1.2fr 1fr;gap:36px;background:rgba(238,242,234,.92);border:1px solid var(--ink);padding:34px}
+.links a{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 2px;color:var(--ink);text-decoration:none;font:13px 'Space Mono',monospace}
+.links a:hover{color:var(--verm)}
+footer{position:relative;z-index:10;text-align:center;font:11px 'Space Mono',monospace;color:var(--soft);padding:10px 20px 40px}
+footer a{color:var(--soft)}
+.nogl .fade{display:none}
+@media (max-width:860px){
+  header nav,.coords{display:none}
+  .fade{background:linear-gradient(0deg,rgba(238,242,234,.97) 0,rgba(238,242,234,.88) 62%,rgba(238,242,234,.2) 85%)}
+  section{align-items:flex-end;padding:90px 22px 60px}
+  .endbox{grid-template-columns:1fr;padding:22px}
+  .fi .r{grid-template-columns:130px 1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="fade"></div><div class="frame"></div>
+<header><a class="logo" href="#hero">Retain<i>Intel</i></a>
+<nav><a href="#risk">Risk</a><a href="#matrix">Actions</a><a href="#why">Why</a><a href="#model">Model</a><a href="#one">One customer</a><a href="explorer.html">Explorer</a><a href="https://github.com/piku020505/RetainIntel-AI-CRM">GitHub ↗</a></nav></header>
+<div class="coords" id="coords">CHART 01 · ACTIVE CUSTOMERS<br>radius = tenure · height = spend · arm = segment</div>
+<div id="tags"></div>
+
+<main>
+<section id="hero" data-m="hero"><div class="col">
+  <div class="chap">Churn &amp; retention · simulated CRM</div>
+  <h1>A star chart of every customer, and the ones <em>drifting away</em></h1>
+  <p>Each point is one active customer. Distance from the centre is how long they've stayed, height is what they've spent, and each spiral arm is an RFM segment. The colour comes from an XGBoost churn model.</p>
+  <div class="nums"><div><b id="n1"></b><span>active</span></div><div><b id="n2"></b><span>already churned</span></div><div><b id="n3"></b><span>orders</span></div></div>
+  <div class="key"><span><i style="background:#13a37a"></i>safe</span><span><i style="background:#e0a325"></i>watch</span><span><i style="background:#e5533a"></i>likely to churn</span></div>
+  <p class="small" style="margin-top:16px">Customers, orders, tickets and surveys are simulated by the repo's seeded generator. The point is the method.</p>
+</div></section>
+
+<section id="risk" data-m="risk"><div class="col">
+  <div class="chap">01 · Who is at risk</div>
+  <h2>Most customers are fine. <em id="hotn"></em> are not.</h2>
+  <p>The scores split cleanly: almost everyone sits near zero, and a small group sits far above. Drag the cut-off to see how many customers each threshold flags.</p>
+  <div class="slider"><input type="range" id="th" min="5" max="95" value="35" aria-label="Churn probability cut-off"><div class="l"><span>flag if churn risk ≥ <b id="thv"></b></span><span>retention engine uses 35% and 70%</span></div></div>
+  <div class="readout"><div><b id="r1"></b><span>customers flagged</span></div><div><b id="r2"></b><span>monthly plan revenue</span></div><div><b id="r3"></b><span>lifetime spend</span></div></div>
+  <p class="small">Plan revenue and spend are in the simulated store's dollars.</p>
+</div></section>
+
+<section id="matrix" data-m="matrix"><div class="col">
+  <div class="chap">02 · What each one gets</div>
+  <h2>Risk × value decides <em>the action</em></h2>
+  <p>The stars fall onto a 3 × 2 board: risk tier (under 35%, 35–70%, over 70%) against lifetime spend (above or below $1,000). Discounts only go where risk is real, so loyal customers don't get coupons they didn't need.</p>
+  <table class="mx" id="mx"></table>
+</div></section>
+
+<section id="why" data-m="why"><div class="col">
+  <div class="chap">03 · Why they leave</div>
+  <h2>It's the <em>support queue</em>, not the price</h2>
+  <p>The model's top three signals are all about service: unresolved tickets, complaint count and slow resolution. Spend and order count barely matter.</p>
+  <div class="fi" id="fi"></div>
+  <p class="small">Model feature importance, top 10. In the scene, flagged customers are lifted by their complaint count.</p>
+</div></section>
+
+<section id="model" data-m="model"><div class="col">
+  <div class="chap">04 · The model</div>
+  <h2>Chosen for <em>recall</em>: miss as few leavers as possible</h2>
+  <p>Three classifiers were compared on a stratified test set. XGBoost catches 88% of real churners while keeping precision at 82%, so the coupon budget isn't wasted on people who would have stayed.</p>
+  <div class="models" id="models"></div>
+</div></section>
+
+<section id="one" data-m="one"><div class="col">
+  <div class="chap">05 · One customer</div>
+  <h2>Pick a flagged customer and <em>see the plan</em></h2>
+  <p>The win-back step is the last mile: who they are, why the model flagged them, and the offer the engine attaches. In the full app, an AI drafts the outreach script.</p>
+  <button class="pick" id="pick">Show me a flagged customer →</button>
+  <div class="cust" id="cust"></div>
+</div></section>
+
+<section id="end" data-m="end"><div class="endbox">
+  <div>
+    <div class="chap">Takeaways</div>
+    <h2 style="font-size:34px">Fix the support queue first, then send the coupons</h2>
+    <p>Of 8,132 active customers, <b id="e1"></b> score above 35% churn risk. Nearly all are low spenders, so the engine sends them an automated win-back offer rather than a CSM call. The bigger lever is upstream: unresolved tickets and slow resolution drive the model more than anything a customer buys.</p>
+    <p class="small">Stack: SQLite (12 tables), SQL cohorts and RFM, XGBoost and Random Forest, FastAPI, React, and an AI assistant for win-back copy. 23 tests in CI.</p>
+  </div>
+  <div class="links">
+    <a href="explorer.html">Open the risk explorer <span>→</span></a>
+    <a href="https://github.com/piku020505/RetainIntel-AI-CRM/blob/main/database/analytics_queries.sql">SQL: cohorts, RFM, MRR <span>↗</span></a>
+    <a href="https://github.com/piku020505/RetainIntel-AI-CRM/blob/main/scripts/retention_engine.py">Retention engine <span>↗</span></a>
+    <a href="https://github.com/piku020505/RetainIntel-AI-CRM">Full repo <span>↗</span></a>
+    <p class="small" style="margin-top:12px">Built by Pravin Kumar Mahato. Scores and segments come from the repo's model and retention engine run on its seeded data.</p>
+  </div>
+</div></section>
+</main>
+<footer>RetainIntel · simulated customers, real pipeline · <a href="https://github.com/piku020505">github.com/piku020505</a></footer>
+
+<script>const D=__DATA__;</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('en-US');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=D.rows; // [id, risk, spend, seg, plan, act, complaints, tenure, monthly]
+const tier=r=>r[1]>=.7?2:r[1]>=.35?1:0;
+$('#n1').textContent=fmt(D.cust.Active);$('#n2').textContent=fmt(D.cust.Churned);$('#n3').textContent=fmt(D.n_orders);
+const S={mode:'hero',th:.35,pick:-1};
+function thr(){S.th=$('#th').value/100;$('#thv').textContent=Math.round(S.th*100)+'%';const h=R.filter(r=>r[1]>=S.th);
+  $('#r1').textContent=fmt(h.length);$('#r2').textContent='$'+fmt(h.reduce((a,r)=>a+r[8],0));$('#r3').textContent='$'+fmt(h.reduce((a,r)=>a+r[2],0))}
+$('#th').addEventListener('input',thr);thr();
+const hot35=R.filter(r=>r[1]>=.35).length;$('#hotn').textContent=fmt(hot35);$('#e1').textContent=fmt(hot35);
+// matrix
+const ACT=[['Standard Nurture','Standard Nurture'],['Feature Enablement Campaign','Proactive CSM Check-in'],['Automated Win-Back Offer','CSM VIP Intervention']];
+const cell=(t,v)=>R.filter(r=>tier(r)===t&&(r[2]>=1000)===!!v).length;
+$('#mx').innerHTML='<tr><th>risk tier</th><th>spend under $1,000</th><th>spend $1,000+</th></tr>'+['Low','Medium','High'].map((n,t)=>`<tr><td>${n}</td><td class="${t?'hot':''}"><b>${fmt(cell(t,0))}</b>${ACT[t][0]}</td><td class="${t?'hot':''}"><b>${fmt(cell(t,1))}</b>${ACT[t][1]}</td></tr>`).join('');
+const NICE={unresolved_tickets:'Unresolved tickets',complaint_count:'Complaints',avg_resolution_time:'Resolution time',interaction_velocity:'Interaction velocity',nps_score:'NPS score',total_spend:'Total spend',avg_order_value:'Avg order value',total_orders:'Total orders',login_count:'Logins',csat_score:'CSAT score'};
+const fmax=D.fi[0][1];$('#fi').innerHTML=D.fi.map(f=>`<div class="r"><span>${NICE[f[0]]||f[0]}</span><div class="t"><div class="f" data-w="${f[1]/fmax*100}" style="width:0"></div></div></div>`).join('');
+$('#models').innerHTML='<div class="m h"><span>model</span><span>recall</span><span>precision</span><span>ROC-AUC</span></div>'+D.models.map(m=>`<div class="m ${/Selected/.test(m[0])?'sel':''}"><span>${m[0].replace(' (Selected)',' ★')}</span><span>${m[3]}%</span><span>${m[2]}%</span><span>${m[5].toFixed(2)}</span></div>`).join('');
+const flagged=R.map((r,i)=>i).filter(i=>R[i][1]>=.35);
+function pick(){const i=flagged[Math.floor(Math.random()*flagged.length)];S.pick=i;const r=R[i];
+  $('#cust').innerHTML=`<div class="id">CUSTOMER #${r[0]} · churn risk ${(r[1]*100).toFixed(1)}%</div><dl><dt>Plan</dt><dd>${D.plans[r[4]]} · $${r[8]}/month</dd><dt>Tenure</dt><dd>${r[7]} month${r[7]>1?'s':''}</dd><dt>Lifetime spend</dt><dd>$${fmt(r[2])}</dd><dt>Complaints</dt><dd>${r[6]}</dd><dt>Segment</dt><dd>${D.segs[r[3]]}</dd></dl><div class="offer">${D.acts[r[5]]}: ${D.offers[D.acts[r[5]]]}</div>`}
+$('#pick').addEventListener('click',pick);pick();
+
+const secs=[...document.querySelectorAll('main section')];
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');S.mode=e.target.dataset.m;
+  if(S.mode==='why')document.querySelectorAll('#fi .f').forEach(f=>f.style.width=f.dataset.w+'%');
+  $('#coords').innerHTML={hero:'CHART 01 · ACTIVE CUSTOMERS<br>radius = tenure · height = spend · arm = segment',risk:'CHART 02 · CHURN RISK<br>lit = above the cut-off',matrix:'CHART 03 · DECISION BOARD<br>risk tier × lifetime spend',why:'CHART 04 · COMPLAINTS<br>flagged customers lifted by complaints',model:'CHART 05 · MODEL<br>XGBoost, stratified test set',one:'CHART 06 · ONE CUSTOMER',end:'END OF CHART'}[S.mode]||'';
+}),{threshold:.4});secs.forEach(s=>io.observe(s));
+
+/* ---------- 3D ---------- */
+let RR;try{RR=new THREE.WebGLRenderer({canvas:$('#scene'),antialias:true})}catch(e){document.documentElement.classList.add('nogl')}
+if(RR){
+RR.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color('#eef2ea');
+const cam=new THREE.PerspectiveCamera(40,1,.1,200);
+const N=R.length;
+const pos=new Float32Array(N*3),col=new Float32Array(N*3),size=new Float32Array(N);
+const A=new Float32Array(N*3),B=new Float32Array(N*3),C=new Float32Array(N*3);
+let s=11;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};const g=()=>Math.sqrt(-2*Math.log(rnd()+1e-9))*Math.cos(6.2832*rnd());
+const lmed=Math.log(681);
+const cG=new THREE.Color('#13a37a'),cA=new THREE.Color('#e0a325'),cV=new THREE.Color('#e5533a'),cI=new THREE.Color('#9fb4a8'),tc=new THREE.Color();
+// board cell centres
+const BX=t=>(t-1)*6.2+5,BZ=v=>v?-3.2:3.2;
+R.forEach((r,i)=>{const rad=1.4+r[7]/24*10,arm=r[3]*Math.PI*2/3,ang=arm+rad*.5+g()*.3;
+  A[i*3]=Math.cos(ang)*rad;A[i*3+2]=Math.sin(ang)*rad;A[i*3+1]=(Math.log(r[2])-lmed)*.55+g()*.15;
+  const t=tier(r),v=r[2]>=1000;const sp=t===0?2.6:1.1;
+  B[i*3]=BX(t)+(rnd()-.5)*(t?2.6:5.3);B[i*3+2]=BZ(v)+(rnd()-.5)*(t?2.6:5.3);B[i*3+1]=.05+Math.abs(g())*.05;
+  C[i*3]=A[i*3];C[i*3+2]=A[i*3+2];C[i*3+1]=A[i*3+1]+(r[1]>=.35?r[6]*1.3+1:0);
+  size[i]=(4+Math.log10(r[2])*3.2)*(r[1]>=.35?1.6:1);
+  pos.set(A.subarray(i*3,i*3+3),i*3)});
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('size',new THREE.BufferAttribute(size,1));
+const mat=new THREE.ShaderMaterial({uniforms:{px:{value:1}},vertexShader:`attribute float size;attribute vec3 color;varying vec3 vC;uniform float px;void main(){vC=color;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=min(size*px*(11./-mv.z),18.*px);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`varying vec3 vC;void main(){vec2 c=gl_PointCoord-.5;float d=length(c);if(d>.5)discard;float a=smoothstep(.5,.38,d);float ring=smoothstep(.5,.44,d)-smoothstep(.40,.34,d);gl_FragColor=vec4(mix(vC,vC*.55,ring*.8),a*.92);}`,transparent:true,depthWrite:false});
+const pts=new THREE.Points(geo,mat);scene.add(pts);
+// chart rings + arm labels
+const G=new THREE.Group();scene.add(G);
+const lineM=new THREE.LineBasicMaterial({color:'#0d2b22',transparent:true,opacity:.22});
+[6,12,18,24].forEach(m=>{const r=1.4+m/24*10,p=[];for(let k=0;k<=128;k++){const a=k/128*Math.PI*2;p.push(new THREE.Vector3(Math.cos(a)*r,-2.2,Math.sin(a)*r))}G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(p),lineM))});
+for(let k=0;k<12;k++){const a=k/12*Math.PI*2;G.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(Math.cos(a)*1.2,-2.2,Math.sin(a)*1.2),new THREE.Vector3(Math.cos(a)*12,-2.2,Math.sin(a)*12)]),lineM))}
+// board
+const board=new THREE.Group();scene.add(board);
+const tileM=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false});
+const tiles=[];for(let t=0;t<3;t++)for(let v=0;v<2;v++){const m=new THREE.Mesh(new THREE.PlaneGeometry(5.8,5.8),tileM(t===0?'#13a37a':t===1?'#e0a325':'#e5533a',0));m.rotation.x=-Math.PI/2;m.position.set(BX(t),0,BZ(v));board.add(m);tiles.push(m);
+  const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(5.8,5.8)),new THREE.LineBasicMaterial({color:'#0d2b22',transparent:true,opacity:0}));e.rotation.x=-Math.PI/2;e.position.copy(m.position);board.add(e);tiles.push(e)}
+// tags
+const tags=$('#tags'),TAG=[];const tag=(h,p,show,rot)=>{const d=document.createElement('div');d.innerHTML=h;tags.appendChild(d);TAG.push({d,p,show,rot})};
+D.segs.forEach((sname,i)=>{const a=i*Math.PI*2/3+11.4*.5,r=11.4;tag(sname,new THREE.Vector3(Math.cos(a)*r,-1.6,Math.sin(a)*r),m=>m==='hero',1)});
+[6,12,24].forEach(m=>tag(m+' mo',new THREE.Vector3(1.4+m/24*10,-2.2,0),mm=>mm==='hero',1));
+['Low risk','Medium','High risk'].forEach((n,t)=>tag(n,new THREE.Vector3(BX(t),0,6.6),m=>m==='matrix'));
+tag('$1,000+ spend',new THREE.Vector3(BX(-.62),0,BZ(1)),m=>m==='matrix');tag('under $1,000',new THREE.Vector3(BX(-.62),0,BZ(0)),m=>m==='matrix');
+// marker for picked customer
+const mark=new THREE.Mesh(new THREE.TorusGeometry(.45,.04,8,40),new THREE.MeshBasicMaterial({color:'#e5533a'}));scene.add(mark);
+const SH={hero:[[0,16,23],[-7,-.5,0]],risk:[[4,10,21],[-6.5,0,0]],matrix:[[4,29,19],[-1.5,0,1]],why:[[-2,5,23],[-6.5,2.5,0]],model:[[16,11,16],[-5,1,0]],one:[[0,8,10],[0,0,0]],end:[[0,30,8],[0,0,0]]};
+const cp=new THREE.Vector3(...SH.hero[0]),ct=new THREE.Vector3(...SH.hero[1]),tp=new THREE.Vector3(),tt=new THREE.Vector3(),V=new THREE.Vector3();
+let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
+function resize(){RR.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<860?60:40;cam.updateProjectionMatrix();mat.uniforms.px.value=Math.min(devicePixelRatio,2)*(innerHeight/900)}
+addEventListener('resize',resize);resize();
+let last=performance.now(),T=0,rot=0,blend=0;const UPV=new THREE.Vector3(0,1,0);col.fill(.62);
+function frame(){const now=performance.now();const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;T+=dt;
+  const m=S.mode,mob=innerWidth<860;
+  const tgt=m==='matrix'?B:(m==='why'?C:A);
+  const k=Math.min(1,dt*2.2);
+  const gal=m!=='matrix';rot+=gal?dt*(reduce?.005:.03):0;
+  const cr=Math.cos(rot),sr=Math.sin(rot);
+  for(let i=0;i<N;i++){let x=tgt[i*3],y=tgt[i*3+1],z=tgt[i*3+2];if(gal){const xx=x*cr-z*sr;z=x*sr+z*cr;x=xx}
+    pos[i*3]+=(x-pos[i*3])*k*(1+(i%7)*.08);pos[i*3+1]+=(y-pos[i*3+1])*k;pos[i*3+2]+=(z-pos[i*3+2])*k*(1+(i%7)*.08);
+    const r=R[i];let c;
+    if(m==='hero'||m==='end'||m==='model'){c=r[1]>=.7?cV:r[1]>=.35?cA:cG}
+    else if(m==='risk'){c=r[1]>=S.th?cV:cI}
+    else if(m==='matrix'){const t=tier(r);c=t===2?cV:t===1?cA:cG}
+    else if(m==='why'){c=r[1]>=.35?cV:cI}
+    else if(m==='one'){c=i===S.pick?cV:(r[1]>=.35?cA:cI)}
+    else c=cG;
+    tc.setRGB(col[i*3],col[i*3+1],col[i*3+2]).lerp(c,Math.min(1,dt*4));col[i*3]=tc.r;col[i*3+1]=tc.g;col[i*3+2]=tc.b}
+  geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+  G.rotation.y=gal?-rot:G.rotation.y;G.visible=m!=='matrix';
+  blend+=((m==='matrix'?1:0)-blend)*k;tiles.forEach((t,j)=>{t.material.opacity=j%2?blend*.6:blend*.1});
+  let sh=SH[m]||SH.hero;tp.set(...sh[0]);tt.set(...sh[1]);
+  if(m==='one'&&S.pick>=0){V.set(pos[S.pick*3],pos[S.pick*3+1],pos[S.pick*3+2]);tt.copy(V).add(new THREE.Vector3(mob?0:-5,0,0));tp.copy(V).add(new THREE.Vector3(3,6,14));mark.visible=true;mark.position.copy(V);mark.lookAt(cam.position);mark.scale.setScalar(1+Math.sin(T*4)*.15)}else mark.visible=false;
+  if(mob){tt.x=sh[1][0]*.1;tp.z*=1.2}
+  tp.x+=mx*1.5;tp.y-=my;cp.lerp(tp,Math.min(1,dt*1.5));ct.lerp(tt,Math.min(1,dt*1.5));cam.position.copy(cp);cam.lookAt(ct);
+  TAG.forEach(t=>{V.copy(t.p);if(t.rot)V.applyAxisAngle(UPV,-rot);V.project(cam);t.d.style.left=((V.x+1)/2*innerWidth)+'px';t.d.style.top=((1-V.y)/2*innerHeight)+'px';t.d.style.opacity=(t.show(m)&&V.z<1&&!mob)?1:0});
+  RR.render(scene,cam)}
+RR.setAnimationLoop(frame);setInterval(()=>{if(performance.now()-last>200)frame()},120);
+}
+</script>
+</body>
+</html>
