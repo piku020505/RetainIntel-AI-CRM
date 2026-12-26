@@ -1,8 +1,8 @@
 """Build docs/index.html from page/template.html.
 
 Customer scores are the same ones the explorer page uses (docs/explorer.html, produced by
-scripts/retention_engine.py on the seeded simulated database). Model metrics are read from
-the README results table.
+scripts/retention_engine.py on the seeded simulated database). Model metrics come from
+backend/models/model_metrics.json, written by scripts/train_model.py.
 """
 import json
 import re
@@ -15,12 +15,10 @@ def main():
     exp = (ROOT / "docs/explorer.html").read_text()
     start = re.search(r"const D\s*=\s*", exp).end()
     data, _ = json.JSONDecoder().raw_decode(exp[start:])
-    models = []
-    for line in (ROOT / "README.md").read_text().splitlines():
-        m = re.match(r"\|\s*\**([A-Za-z ]+?(?:\(Selected\))?)\**\s*\|\s*\**([\d.]+)%\**\s*\|\s*\**([\d.]+)%\**\s*\|"
-                     r"\s*\**([\d.]+)%\**\s*\|\s*\**([\d.]+)%\**\s*\|\s*\**([\d.]+)\**\s*\|", line)
-        if m:
-            models.append([m.group(1).strip()] + [float(x) for x in m.groups()[1:]])
+    metrics = json.loads((ROOT / "backend/models/model_metrics.json").read_text())
+    models = [[name + (" (Selected)" if name == metrics["selected"] else "")]
+              + [round(100 * m[k], 1) for k in ("accuracy", "precision", "recall", "f1_score")] + [m["roc_auc"]]
+              for name, m in metrics["without_service_features"].items()]
     data["models"] = models
     html = (ROOT / "page/template.html").read_text().replace("__DATA__", json.dumps(data, separators=(",", ":")))
     (ROOT / "docs/index.html").write_text(html)

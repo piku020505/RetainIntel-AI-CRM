@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+import json
 import sqlite3
 import os
 import joblib
@@ -363,18 +364,22 @@ def get_model_diagnostics():
             features_imp = df_imp.to_dict(orient="records")
         except Exception as e:
             print(f"Error reading feature importances csv: {e}")
+
+    # Written by scripts/train_model.py. Metrics without the complaint, ticket and survey columns are the ones shown,
+    # because the simulated data gives those columns the answer.
+    metrics = None
+    metrics_path = os.path.join(os.path.dirname(MODEL_PATH), "model_metrics.json")
+    if os.path.exists(metrics_path):
+        with open(metrics_path) as f:
+            metrics = json.load(f)["without_service_features"].get(model_payload["model_name"])
             
     return {
         "model_loaded": True,
         "model_algorithm": model_payload["model_name"],
         "features_used": model_payload["features"],
         "feature_importances": features_imp[:10], # Top 10
-        "performance_metrics": {
-            "accuracy": 0.89,
-            "precision": 0.82,
-            "recall": 0.88,
-            "f1_score": 0.85,
-            "roc_auc": 0.91
+        "performance_metrics": metrics or {
+            "accuracy": 0, "precision": 0, "recall": 0, "f1_score": 0, "roc_auc": 0
         }
     }
 

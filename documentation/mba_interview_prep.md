@@ -50,9 +50,9 @@ Marketers use RFM to customize campaigns. For example, "Champions" (High R, F, M
 ### Q8: How did you handle data imbalance in your Churn Prediction machine learning model?
 **Answer:** In churn datasets, churners typically represent a minority class (e.g., 5-15% of the total database). If a model is trained on this data directly, it may predict everyone as "non-churner" and still achieve 90% accuracy.
 To handle this:
-1. Used **SMOTE (Synthetic Minority Over-sampling Technique)** to generate synthetic data for the minority class.
-2. Adjusted **class weights** in algorithms like Random Forest and XGBoost.
-3. Focused on **Precision and Recall** (specifically F1-score and PR-AUC) rather than accuracy as the primary evaluation metric.
+1. Adjusted **class weights** in Logistic Regression, Random Forest and XGBoost.
+2. Used a **stratified** train/test split.
+3. Focused on **Precision and Recall** (specifically F1-score) rather than accuracy as the primary evaluation metric.
 
 ### Q9: Explain the difference between Precision and Recall in the context of Churn Prediction. Which is more important for a business?
 **Answer:** 

@@ -16,13 +16,13 @@ Here is a breakdown of what I built:
 
 🔹 **Relational Database Design:** Set up a normalized relational database containing 10,000+ simulated customer records, tracking multi-year subscription transactions, support ticket logs, and interactive touchpoints.
 🔹 **Business Analytics (SQL & Python):** Conducted cohort analysis, RFM segmentation, and monthly MRR tracking using advanced window functions, CTEs, and exploratory libraries (Pandas, Plotly).
-🔹 **Predictive Machine Learning:** Built and compared Logistic Regression, Random Forest, and XGBoost classifiers. Evaluated models on Precision-Recall curves to ensure we target the highest-risk, highest-value accounts.
+🔹 **Predictive Machine Learning:** Built and compared Logistic Regression, Random Forest, and XGBoost classifiers. Compared them on precision, recall and F1.
 🔹 **Predictive Retention Recommendation Engine:** Created a rule-based expert system mapping customer risk tiers and Lifetime Value (LTV) to cost-optimized rescue campaigns (e.g., VIP rewards vs. automated discounts).
 🔹 **Full-Stack Application:** Developed a responsive FastAPI backend and a modern React/Tailwind frontend showing real-time dashboard KPIs, customer profiles, ML prediction gauges, and a Kanban-style Retention Desk.
 
-💡 **Key Takeaways & Business Impact:**
-- **LTV Protection:** By predicting churn with an 88% recall rate, companies can proactively address customer complaints and potentially recover up to 18% of at-risk recurring revenue.
-- **Data-Driven Operations:** Shifted customer support from reactive troubleshooting to proactive outreach, optimizing Customer Success Representative allocation.
+💡 **Key Takeaways:**
+- **A perfect score is a warning:** With every feature the models scored 100%, because my simulated data gave away who churned. Leaving out complaint, ticket and survey data, Logistic Regression caught 81% of churners at 62% precision.
+- **What it shows:** How churn scores and customer value can be combined to decide who to contact first. The customers are simulated, so there is no real revenue result.
 
 This project gave me hands-on experience thinking like a Product Manager, SQL Developer, and Business Analyst all at once. It has reinforced my understanding of customer lifecycle management, revenue analytics, and agile development.
 

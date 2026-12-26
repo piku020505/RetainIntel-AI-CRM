@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import pandas as pd
 import numpy as np
@@ -8,12 +9,50 @@ from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import classification_report, confusion_matrix, roc_auc_score, precision_recall_curve, f1_score
+from sklearn.metrics import classification_report, roc_auc_score, accuracy_score, precision_score, recall_score, f1_score
 from xgboost import XGBClassifier
 
 DB_PATH = os.path.join("database", "crm_database.db")
 MODEL_DIR = os.path.join("backend", "models")
 PLOT_DIR = os.path.join("documentation", "plots")
+
+# generate_data.py decides who churns first, then gives every churner complaints, slow tickets and low survey
+# scores. These columns therefore hand the model the answer, so results are also reported without them.
+SERVICE_COLS = ['complaint_count', 'ticket_count', 'unresolved_tickets', 'avg_resolution_time', 'nps_score', 'csat_score']
+
+
+def score(y_true, preds, probs):
+    return {
+        'accuracy': round(accuracy_score(y_true, preds), 4),
+        'precision': round(precision_score(y_true, preds), 4),
+        'recall': round(recall_score(y_true, preds), 4),
+        'f1_score': round(f1_score(y_true, preds), 4),
+        'roc_auc': round(roc_auc_score(y_true, probs), 4),
+    }
+
+
+def make_models(y_train):
+    """The three classifiers, weighted for the churned minority class."""
+    scale_pos_weight = sum(y_train == 0) / sum(y_train == 1)
+    return {
+        'Logistic Regression': LogisticRegression(class_weight='balanced', max_iter=1000, random_state=42),
+        'Random Forest': RandomForestClassifier(class_weight='balanced', n_estimators=200, random_state=42),
+        'XGBoost': XGBClassifier(scale_pos_weight=scale_pos_weight, n_estimators=150, max_depth=5, learning_rate=0.08, random_state=42),
+    }
+
+
+def evaluate_without(X_train, X_test, y_train, y_test, drop):
+    """Test-set metrics for each classifier with some columns left out."""
+    cols = [c for c in X_train.columns if c not in drop]
+    results = {}
+    for name, model in make_models(y_train).items():
+        a, b = X_train[cols], X_test[cols]
+        if name == 'Logistic Regression':
+            scaler = StandardScaler().fit(a)
+            a, b = scaler.transform(a), scaler.transform(b)
+        model.fit(a, y_train)
+        results[name] = score(y_test, model.predict(b), model.predict_proba(b)[:, 1])
+    return results
 
 def build_feature_matrix():
     """Extracts raw data from SQLite and constructs a clean feature matrix for ML."""
@@ -136,8 +175,10 @@ def train_and_evaluate():
     X_train_scaled = scaler.fit_transform(X_train)
     X_test_scaled = scaler.transform(X_test)
     
+    candidates = make_models(y_train)
+
     print("\nTraining Logistic Regression...")
-    lr = LogisticRegression(class_weight='balanced', max_iter=1000, random_state=42)
+    lr = candidates['Logistic Regression']
     lr.fit(X_train_scaled, y_train)
     lr_preds = lr.predict(X_test_scaled)
     lr_probs = lr.predict_proba(X_test_scaled)[:, 1]
@@ -147,7 +188,7 @@ def train_and_evaluate():
     print(f"ROC-AUC: {roc_auc_score(y_test, lr_probs):.4f}")
     
     print("\nTraining Random Forest...")
-    rf = RandomForestClassifier(class_weight='balanced', n_estimators=200, random_state=42)
+    rf = candidates['Random Forest']
     rf.fit(X_train, y_train)
     rf_preds = rf.predict(X_test)
     rf_probs = rf.predict_proba(X_test)[:, 1]
@@ -157,12 +198,7 @@ def train_and_evaluate():
     print(f"ROC-AUC: {roc_auc_score(y_test, rf_probs):.4f}")
     
     print("\nTraining XGBoost...")
-    # Calculate scale_pos_weight for imbalance
-    neg_count = sum(y_train == 0)
-    pos_count = sum(y_train == 1)
-    scale_pos_weight = neg_count / pos_count
-    
-    xgb = XGBClassifier(scale_pos_weight=scale_pos_weight, n_estimators=150, max_depth=5, learning_rate=0.08, random_state=42)
+    xgb = candidates['XGBoost']
     xgb.fit(X_train, y_train)
     xgb_preds = xgb.predict(X_test)
     xgb_probs = xgb.predict_proba(X_test)[:, 1]
@@ -193,6 +229,19 @@ def train_and_evaluate():
     
     joblib.dump(model_payload, model_save_path)
     print(f"Model payload saved to {model_save_path}")
+
+    metrics = {
+        'selected': best_name,
+        'all_features': {
+            'Logistic Regression': score(y_test, lr_preds, lr_probs),
+            'Random Forest': score(y_test, rf_preds, rf_probs),
+            'XGBoost': score(y_test, xgb_preds, xgb_probs),
+        },
+        'without_service_features': evaluate_without(X_train, X_test, y_train, y_test, SERVICE_COLS),
+    }
+    with open(os.path.join(MODEL_DIR, "model_metrics.json"), "w") as f:
+        json.dump(metrics, f, indent=2)
+    print(json.dumps(metrics, indent=2))
     
     os.makedirs(PLOT_DIR, exist_ok=True)
     

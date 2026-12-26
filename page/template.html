@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RetainIntel · a star chart of 8,132 customers, and the 106 about to leave</title>
-<meta name="description" content="Every active (simulated) customer plotted as a star by tenure, spend and segment, coloured by an XGBoost churn score, then sorted into retention actions.">
+<meta name="description" content="Every active (simulated) customer plotted as a star by tenure, spend and segment, coloured by a churn score, then sorted into retention actions.">
 <meta property="og:title" content="RetainIntel · which customers are about to leave?">
 <meta property="og:description" content="8,132 active customers, one churn model, 106 flagged, and the action each one gets.">
 <meta property="og:image" content="https://raw.githubusercontent.com/piku020505/piku020505/main/assets/04-retention.jpg">
@@ -61,7 +61,7 @@ p{margin:0 0 14px;color:#244238}
 .fi .t{height:8px;background:rgba(13,43,34,.08);border-radius:4px;overflow:hidden}
 .fi .f{height:100%;background:var(--ink);border-radius:4px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
 .fi .r:nth-child(-n+3) .f{background:var(--verm)}
-.models .m{display:grid;grid-template-columns:150px repeat(3,1fr);gap:8px;font:12.5px 'Space Mono',monospace;padding:7px 0;border-bottom:1px solid var(--line)}
+.models .m{display:grid;grid-template-columns:178px repeat(3,1fr);gap:8px;font:12.5px 'Space Mono',monospace;padding:7px 0;border-bottom:1px solid var(--line)}
 .models .m.sel{font-weight:700}
 .models .m.h{color:var(--soft);border-bottom:1px solid var(--ink)}
 button.pick{font:700 13px 'Space Mono',monospace;background:var(--ink);color:var(--paper);border:none;padding:12px 16px;border-radius:999px;cursor:pointer;margin:6px 0 14px}
@@ -104,7 +104,7 @@ footer a{color:var(--soft)}
 <section id="hero" data-m="hero"><div class="col">
   <div class="chap">Churn &amp; retention · simulated CRM</div>
   <h1>A star chart of every customer, and the ones <em>drifting away</em></h1>
-  <p>Each point is one active customer. Distance from the centre is how long they've stayed, height is what they've spent, and each spiral arm is an RFM segment. The colour comes from an XGBoost churn model.</p>
+  <p>Each point is one active customer. Distance from the centre is how long they've stayed, height is what they've spent, and each spiral arm is an RFM segment. The colour comes from a Logistic Regression churn model.</p>
   <div class="nums"><div><b id="n1"></b><span>active</span></div><div><b id="n2"></b><span>already churned</span></div><div><b id="n3"></b><span>orders</span></div></div>
   <div class="key"><span><i style="background:#13a37a"></i>safe</span><span><i style="background:#e0a325"></i>watch</span><span><i style="background:#e5533a"></i>likely to churn</span></div>
   <p class="small" style="margin-top:16px">Customers, orders, tickets and surveys are simulated by the repo's seeded generator. The point is the method.</p>
@@ -128,16 +128,16 @@ footer a{color:var(--soft)}
 
 <section id="why" data-m="why"><div class="col">
   <div class="chap">03 · Why they leave</div>
-  <h2>It's the <em>support queue</em>, not the price</h2>
-  <p>The model's top three signals are all about service: unresolved tickets, complaint count and slow resolution. Spend and order count barely matter.</p>
+  <h2>The model points at the <em>support queue</em></h2>
+  <p>Its top three signals are unresolved tickets, complaint count and slow resolution. That was built into the simulated data, which gives every churner complaints and slow tickets. On real data, this chart is where you'd look for the actual reason.</p>
   <div class="fi" id="fi"></div>
   <p class="small">Model feature importance, top 10. In the scene, flagged customers are lifted by their complaint count.</p>
 </div></section>
 
 <section id="model" data-m="model"><div class="col">
   <div class="chap">04 · The model</div>
-  <h2>Chosen for <em>recall</em>: miss as few leavers as possible</h2>
-  <p>Three classifiers were compared on a stratified test set. XGBoost catches 88% of real churners while keeping precision at 82%, so the coupon budget isn't wasted on people who would have stayed.</p>
+  <h2>A perfect score is a <em>warning</em></h2>
+  <p>With every feature, all three classifiers score 100%, because the simulated complaint and ticket data gives away who churned. The table leaves those columns out. Logistic Regression then catches 81% of churners, and 62% of the people it flags really leave.</p>
   <div class="models" id="models"></div>
 </div></section>
 
@@ -152,9 +152,9 @@ footer a{color:var(--soft)}
 <section id="end" data-m="end"><div class="endbox">
   <div>
     <div class="chap">Takeaways</div>
-    <h2 style="font-size:34px">Fix the support queue first, then send the coupons</h2>
-    <p>Of 8,132 active customers, <b id="e1"></b> score above 35% churn risk. Nearly all are low spenders, so the engine sends them an automated win-back offer rather than a CSM call. The bigger lever is upstream: unresolved tickets and slow resolution drive the model more than anything a customer buys.</p>
-    <p class="small">Stack: SQLite (12 tables), SQL cohorts and RFM, XGBoost and Random Forest, FastAPI, React, and an AI assistant for win-back copy. 23 tests in CI.</p>
+    <h2 style="font-size:34px">Rank by risk and value, then act</h2>
+    <p>Of 8,132 active customers, <b id="e1"></b> score above 35% churn risk. Nearly all are low spenders, so the engine sends them an automated win-back offer rather than a CSM call. The customers are simulated, so this shows how the tool works, not why real customers leave.</p>
+    <p class="small">Stack: SQLite (12 tables), SQL cohorts and RFM, Logistic Regression, Random Forest and XGBoost, FastAPI, React, and an AI assistant for win-back copy. 23 tests.</p>
   </div>
   <div class="links">
     <a href="explorer.html">Open the risk explorer <span>→</span></a>
@@ -197,7 +197,7 @@ $('#pick').addEventListener('click',pick);pick();
 const secs=[...document.querySelectorAll('main section')];
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');S.mode=e.target.dataset.m;
   if(S.mode==='why')document.querySelectorAll('#fi .f').forEach(f=>f.style.width=f.dataset.w+'%');
-  $('#coords').innerHTML={hero:'CHART 01 · ACTIVE CUSTOMERS<br>radius = tenure · height = spend · arm = segment',risk:'CHART 02 · CHURN RISK<br>lit = above the cut-off',matrix:'CHART 03 · DECISION BOARD<br>risk tier × lifetime spend',why:'CHART 04 · COMPLAINTS<br>flagged customers lifted by complaints',model:'CHART 05 · MODEL<br>XGBoost, stratified test set',one:'CHART 06 · ONE CUSTOMER',end:'END OF CHART'}[S.mode]||'';
+  $('#coords').innerHTML={hero:'CHART 01 · ACTIVE CUSTOMERS<br>radius = tenure · height = spend · arm = segment',risk:'CHART 02 · CHURN RISK<br>lit = above the cut-off',matrix:'CHART 03 · DECISION BOARD<br>risk tier × lifetime spend',why:'CHART 04 · COMPLAINTS<br>flagged customers lifted by complaints',model:'CHART 05 · MODEL<br>test set, service columns left out',one:'CHART 06 · ONE CUSTOMER',end:'END OF CHART'}[S.mode]||'';
 }),{threshold:.4});secs.forEach(s=>io.observe(s));
 
 /* ---------- 3D ---------- */
