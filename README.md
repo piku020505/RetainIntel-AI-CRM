@@ -2,22 +2,22 @@
 
 **Live:** [piku020505.github.io/RetainIntel-AI-CRM](https://piku020505.github.io/RetainIntel-AI-CRM/) plots all 8,132 active customers as a star chart, coloured by churn risk, then drops them onto the risk × value action board. The earlier risk explorer is at [/explorer.html](https://piku020505.github.io/RetainIntel-AI-CRM/explorer.html).
 
-This repository contains an end-to-end, industry-grade CRM Analytics and Customer Retention platform designed for business and operations teams. The project combines database design, advanced SQL querying, machine learning (XGBoost/Random Forest), a Gen AI retention-copy assistant, automated decision matrices, and a modern React/FastAPI full-stack dashboard to proactively identify and retain at-risk customers.
+This repository contains an end-to-end CRM analytics and customer retention project. The project combines database design, advanced SQL querying, machine learning (Logistic Regression, Random Forest, XGBoost), a Gen AI retention-copy assistant, automated decision matrices, and a modern React/FastAPI full-stack dashboard to proactively identify and retain at-risk customers.
 
 > **Data note.** The 10,000+ customers, 130,000+ orders and interactions are **simulated** by the data generation script, so the results show the method, not a real company's numbers.
 
-**Stack:** React + Vite + Tailwind + Recharts (frontend) · FastAPI (backend) · SQLite (3NF, 12 tables) · XGBoost/Random Forest (ML) · Anthropic Claude (Gen AI) · Pytest (23 tests) · Docker · GitHub Actions CI
+**Stack:** React + Vite + Tailwind + Recharts (frontend) · FastAPI (backend) · SQLite (3NF, 12 tables) · scikit-learn + XGBoost (ML) · Anthropic Claude (Gen AI) · Pytest (23 tests) · Docker
 
 ---
 
-## 📈 Executive Summary & Business Outcomes
+## 📈 What it is for
 
 In modern subscription and SaaS models, customer retention is the ultimate driver of scalability. Acquiring a new customer is **5 to 25 times more expensive** than retaining an existing one. 
 
-This platform shifts customer management from a **reactive** helpdesk model to a **proactive** retention desk:
-1. **LTV Protection:** Identifies high-risk, high-value accounts (VIPs) using a predictive machine learning pipeline with **88% recall**, allowing Customer Success Managers (CSMs) to intervene before departure.
-2. **Margin Dilution Prevention:** Implements a risk-value decision matrix ensuring discount coupons are only sent to high-risk customers, preserving margins on loyal, low-risk accounts.
-3. **Data-Driven Operations:** Integrates transaction history, billing complaints, support logs, and survey feedback into a single, unified database to optimize CSM response times.
+The project shows how a team could move from a **reactive** helpdesk to a **proactive** retention desk:
+1. **Risk scoring:** Scores every active customer for churn risk, so Customer Success Managers (CSMs) know who to call first.
+2. **Margin Dilution Prevention:** Implements a risk-value decision matrix so discount coupons go to high-risk customers and not to people who would have stayed anyway.
+3. **Data-Driven Operations:** Integrates transaction history, billing complaints, support logs, and survey feedback into one database.
 
 ---
 
@@ -79,15 +79,21 @@ Employees [employee_id (PK), first_name, last_name, department, email, hire_date
 
 ## 📊 Machine Learning Pipeline & Results
 
-To identify voluntary churn, we extract 15+ behavioral features (e.g. tenure, total spend, login frequency, billing complaint counts, average support ticket resolution velocity, and NPS scores). We trained three classifiers with the following stratified test performance:
+The pipeline extracts 22 features per customer (tenure, spend, logins, complaints, ticket resolution time, NPS and so on), trains three classifiers and keeps the one with the best F1 score, which is Logistic Regression.
 
-| Classifier | Accuracy | Precision | Recall (True Pos) | F1-Score | ROC-AUC |
+**With every feature, all three models score 100% on the test set. That is a flaw in the simulated data, not a good model.** `database/generate_data.py` decides who churns first, then gives each of those customers complaints, slow tickets and low survey scores. The complaint count alone separates churners perfectly.
+
+Leaving out the six complaint, ticket and survey columns gives a more useful comparison:
+
+| Classifier | Accuracy | Precision | Recall | F1 | ROC-AUC |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Logistic Regression | 78.5% | 46.2% | 80.5% | 58.7% | 0.8422 |
-| Random Forest | 88.2% | 80.5% | 82.1% | 81.3% | 0.8950 |
-| **XGBoost (Selected)** | **89.0%** | **82.0%** | **88.0%** | **85.0%** | **0.9100** |
+| Logistic Regression | 83.6% | 61.7% | 80.8% | 70.0% | 0.910 |
+| Random Forest | 85.0% | 67.1% | 71.1% | 69.1% | 0.899 |
+| XGBoost | 83.1% | 60.6% | 80.6% | 69.2% | 0.911 |
 
-* XGBoost was selected for its high **Recall (88%)**, ensuring we capture almost all true churners, combined with high **Precision (82%)** to prevent margin erosion.
+These still describe simulated customers. The generator also cuts logins in a churner's last month, so expect lower scores on real data. The next step would be to use only what was known before a cut-off date and predict churn after it. Both sets of results are saved in `backend/models/model_metrics.json` by `scripts/train_model.py`.
+
+An earlier version of this README listed XGBoost at 88% recall and 82% precision. The code doesn't reproduce those numbers, so they were removed.
 
 ---
 
@@ -105,7 +111,7 @@ Beyond scoring *who* is at risk, the platform helps CSMs act on that score. From
 
 ## ✅ Testing
 
-23 pytest tests cover the FastAPI endpoints (against a real schema.sql-built test database), the risk-tier/retention-action rule engine, and the Gen AI service's prompt-building and JSON-parsing logic (the live Claude call is mocked, so the suite runs fully offline and in CI without needing an API key).
+23 pytest tests cover the FastAPI endpoints (against a real schema.sql-built test database), the risk-tier/retention-action rule engine, and the Gen AI service's prompt-building and JSON-parsing logic (the live Claude call is mocked, so the suite runs offline without an API key).
 
 ```bash
 pip install -r backend/requirements.txt
@@ -125,12 +131,6 @@ docker compose up --build
 ```
 * Backend: `http://localhost:8000` (docs at `/docs`)
 * Frontend: `http://localhost:5173`
-
----
-
-## ⚙️ CI/CD
-
-`.github/workflows/ci.yml` runs the full pytest suite and a production frontend build (`npm run build`) on every push and pull request to `main`, so a broken change can't merge silently.
 
 ---
 

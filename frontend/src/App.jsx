@@ -1173,7 +1173,7 @@ function AdminDiagnosticsView({ darkMode }) {
         <div className="p-6 rounded-3xl flex flex-col justify-between h-36 hubspot-card border-t-[4px] border-t-indigo-500">
           <span className="text-[9px] text-slate-500 font-extrabold uppercase tracking-wider block">Production ML Algorithm</span>
           <h4 className="text-sm font-bold text-indigo-650 dark:text-indigo-400 mt-2">{model_algorithm} Classifier</h4>
-          <p className="text-[10px] text-slate-400 mt-1 font-semibold">Trained and compiled via random decision forests pipeline.</p>
+          <p className="text-[10px] text-slate-400 mt-1 font-semibold">Best F1 score of the three classifiers compared.</p>
         </div>
 
         <div className="p-6 rounded-3xl flex flex-col justify-between h-36 hubspot-card border-t-[4px] border-t-emerald-500">
@@ -1185,7 +1185,7 @@ function AdminDiagnosticsView({ darkMode }) {
         <div className="p-6 rounded-3xl flex flex-col justify-between h-36 hubspot-card border-t-[4px] border-t-orange-500">
           <span className="text-[9px] text-slate-505 font-extrabold uppercase tracking-wider block">Recall Sensitivity (True Pos)</span>
           <h4 className="text-2xl font-black mt-2 text-orange-500">{(performance_metrics.recall * 100).toFixed(1)}%</h4>
-          <p className="text-[10px] text-slate-400 mt-1 font-semibold">Identifies 88.0% of true churn events before departure.</p>
+          <p className="text-[10px] text-slate-400 mt-1 font-semibold">Share of simulated churners caught, without complaint, ticket and survey data.</p>
         </div>
       </div>
 
