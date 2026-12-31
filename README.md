@@ -1,5 +1,7 @@
 # Predictive Customer Churn & Retention Analytics Platform
 
+[![Don't GO, with a dog's suitcase as the O](images/cover-2027.jpg)](https://piku020505.github.io/RetainIntel-AI-CRM/)
+
 **Live:** [piku020505.github.io/RetainIntel-AI-CRM](https://piku020505.github.io/RetainIntel-AI-CRM/) plots all 8,132 active customers as a star chart, coloured by churn risk, then drops them onto the risk × value action board. The earlier risk explorer is at [/explorer.html](https://piku020505.github.io/RetainIntel-AI-CRM/explorer.html).
 
 This repository contains an end-to-end CRM analytics and customer retention project. The project combines database design, advanced SQL querying, machine learning (Logistic Regression, Random Forest, XGBoost), a Gen AI retention-copy assistant, automated decision matrices, and a modern React/FastAPI full-stack dashboard to proactively identify and retain at-risk customers.
